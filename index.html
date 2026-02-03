@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>양말 매칭 게임</title>
+  <style>
+    :root { --gap: 14px; --radius: 18px; }
+    body{ margin:0; font-family: system-ui, -apple-system, "Apple SD Gothic Neo","Noto Sans KR",sans-serif; background:#FFFFFF; color:#1b1b1b; }
+    .wrap{ max-width:1100px; margin:0 auto; padding:18px 16px 28px; }
+    header{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    h1{ margin:0; font-size:18px; font-weight:800; }
+    .hint{ margin-top:4px; font-size:13px; opacity:.7; line-height:1.4; }
+    .count{ margin-top:6px; font-size:12px; opacity:.75; }
+    button.ui{ border:0; background:#111; color:#fff; padding:10px 14px; border-radius:999px; font-weight:800; cursor:pointer; white-space:nowrap; }
+
+    .grid{ display:grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--gap); }
+    .sock{
+      border:0; width:100%;
+      aspect-ratio:1/1;
+      background:#fff;
+      border-radius:var(--radius);
+      display:flex; align-items:center; justify-content:center;
+      padding:14px;
+      cursor:pointer;
+      outline:3px solid transparent;
+      transition: transform .12s ease, opacity .18s ease, outline-color .12s ease;
+      box-shadow:0 6px 16px rgba(0,0,0,.08);
+    }
+    .sock img{ width:100%; height:100%; object-fit:contain; pointer-events:none; }
+    .sock.selected{ outline-color: rgba(0,0,0,.25); }
+    .sock.gone{ opacity:0; pointer-events:none; transform: scale(0.95); }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>같은 양말 찾기</h1>
+        <div class="hint">같은 양말을 두 번 누르면 사라져요.</div>
+        <div class="count" id="countText"></div>
+      </div>
+      <button class="ui" id="resetBtn">다시하기</button>
+    </header>
+
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <script>
+    // ✅ sock1.png ~ sock12.png (파일은 12장만 있으면 됨)
+    const base = Array.from({ length: 12 }, (_, i) => ({
+      id: i + 1,
+      img: `sock${i + 1}.png`
+    }));
+
+    // ✅ 화면에 띄울 카드는 "각 이미지 2개씩" → 총 24개
+    let socks = base.flatMap(s => ([
+      { pairId: s.id, img: s.img },
+      { pairId: s.id, img: s.img }
+    ]));
+
+    const grid = document.getElementById("grid");
+    const resetBtn = document.getElementById("resetBtn");
+    const countText = document.getElementById("countText");
+
+    let firstPick = null;
+
+    function shuffle(arr){
+      for(let i = arr.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function render(){
+      grid.innerHTML = "";
+      shuffle(socks);
+
+      countText.textContent = `현재 카드 수: ${socks.length}개 (12종류 × 2개 = 24개)`;
+
+      socks.forEach(sock => {
+        const btn = document.createElement("button");
+        btn.className = "sock";
+        btn.dataset.pairId = sock.pairId;
+
+        const img = document.createElement("img");
+        img.alt = `양말 ${sock.pairId}`;
+        img.src = sock.img;
+        btn.appendChild(img);
+
+        btn.onclick = () => {
+          if(btn.classList.contains("gone")) return;
+
+          if(!firstPick){
+            firstPick = btn;
+            btn.classList.add("selected");
+            return;
+          }
+          if(firstPick === btn) return;
+
+          if(firstPick.dataset.pairId === btn.dataset.pairId){
+            btn.classList.add("gone");
+            firstPick.classList.add("gone");
+          }
+          firstPick.classList.remove("selected");
+          firstPick = null;
+        };
+
+        grid.appendChild(btn);
+      });
+    }
+
+    resetBtn.onclick = () => {
+      firstPick = null;
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
